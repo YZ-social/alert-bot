@@ -456,8 +456,10 @@ if (!dryRun && subTimeoutS) {
   async function check(key) {
     blankLine();
     await pause`Waiting ${pauseBeforeRestartS} seconds before ${networkNode ? 'confirming' : 'creating new node to confirm'} delivery for ${key}.`;
-    if (!networkNode) networkNode = await create();
-    await pause`Waiting ${pauseBeforeSubscribeS} seconds before subscribing with this node.`;
+    if (!networkNode) {
+      networkNode = await create();
+      await pause`Waiting ${pauseBeforeSubscribeS} seconds before subscribing with this node.`;
+    }
     const topicStrings = Object.keys(topics);
     log(`Subscribing to ${topicStrings.length} topics${subStaggerMs ? ` (staggered ${subStaggerMs}ms apart)` : ''}.`);
     const receivedAll = [];
