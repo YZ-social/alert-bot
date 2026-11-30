@@ -67,6 +67,11 @@ const argv = yargs(hideBin(process.argv))
 	default: 0,
 	description: "If non-zero, specifies the maximum number of publications that should be made to a topic, skipping the rest."
       })
+      .option('publishLimit', {
+	type: 'number',
+	default: 0,
+	description: "If non-zero, specifies the total maximum number of publications that should be made among all topics, skipping the rest. Does not split topics nor count attachments."
+      })
       .option('pubHome', {
 	type: 'string',
 	default: '',
@@ -153,7 +158,7 @@ const argv = yargs(hideBin(process.argv))
       .strict()
       .parse();
 
-let {info, verbose, logConnectivity, tags, pubHome, regions, bridgeUrl, kill, recordKill, throttleMS, subStaggerMs, subTimeoutS, pauseBeforeDeleteS, pauseBeforePublishS, pauseAfterPublishS, disconnectAfterPublish, lookupFailedTopics, metricsS, pauseBeforeRestartS, pauseBeforeSubscribeS, includeImages, agentHomes, topicLimit, fireScope, dryRun} = argv; // yargs puts values in argv.
+let {info, verbose, logConnectivity, tags, pubHome, regions, bridgeUrl, kill, recordKill, throttleMS, subStaggerMs, subTimeoutS, pauseBeforeDeleteS, pauseBeforePublishS, pauseAfterPublishS, disconnectAfterPublish, lookupFailedTopics, metricsS, pauseBeforeRestartS, pauseBeforeSubscribeS, includeImages, agentHomes, topicLimit, publishLimit, fireScope, dryRun} = argv; // yargs puts values in argv.
 pauseAfterPublishS = Math.max(pauseAfterPublishS, metricsS);
 let canonicalTags = tags.map(tag => canonicalTag(tag));
 if (fireScope === 'none') canonicalTags = canonicalTags.filter(tag => tag !== 'fire');
@@ -273,8 +278,8 @@ async function publish({eventName, region, owner, source, ...options}) { // Publ
     const data = topics[key];
     if (data && (data.nPublished >= topicLimit)) {
       if (!data.notifiedOverLimit) {
-	console.log('*** Skipping over limit on topic on topic', eventName);
 	data.notifiedOverLimit = true;
+	console.log('*** Over limit and skipping all further on topic', eventName);
       }
       return null;
     }
@@ -288,7 +293,7 @@ async function publish({eventName, region, owner, source, ...options}) { // Publ
 }
 
 // Post to CivilDefense.io (local network or shared, depending on the externaBaseURL).
-let totalAlerts = 0;
+let totalAlerts = 0, publishLimitCount = 0, notifiedPublishLimit = false;
 const publishInParallel = !throttleMS; //dht <= 0;
 async function publishAlert({lat, lng, // location on the globe
 			     label = '',
@@ -306,6 +311,16 @@ async function publishAlert({lat, lng, // location on the globe
   // To do this, we actually publish to a series of different eventNames based on map position. See s2.js.
   const region = P2PWebNetwork.regionCode(lat, lng);
   const cells = getContainingCells(lat, lng);
+  const first = replies[0];
+  const nPubs = cells.length + (first ? cells.length : 0) + Math.max(replies.length - 1, 0);
+  if (publishLimit) {
+    publishLimitCount += nPubs;
+    if (publishLimitCount > publishLimit) {
+      if (!notifiedPublishLimit) console.log('*** Over publish limit. Skipping remaining alerts.');
+      notifiedPublishLimit = true;
+      return;
+    }
+  }
   async function pubAllCells({payload, issuedTime, hashtag, source, alert}) {
     const p1 = cell => publish({eventName: alertTopic(cell, topicKey), region, payload, issuedTime, hashtag, source, alert});
     if (publishInParallel) return (await Promise.all(cells.map(p1))).find(id => id);
@@ -314,7 +329,6 @@ async function publishAlert({lat, lng, // location on the globe
     return alertIdentifier;
   }
   const alertIdentifier = await pubAllCells({payload: label ? {lat, lng, label} : {lat, lng}, source, issuedTime: eventTime, hashtag: topicWithDefaultIcon});
-  const first = replies[0];
   for (const reply of replies) { // If there is more information, post that as a "reply" to the alertIdentifier.
     let payload = reply, replySource = source;
     if (reply.message) { // Each reply can be a string or an object with message and optional user and filename.
@@ -387,14 +401,16 @@ for (const code of await readdir(streamingRootPath)) {
 // NASA FIRMS Fire Data
 if (canonicalTags.includes('fire')) {
   if (fireScope === 'test') {
-    await copyFile('fireTest.csv', 'fire.csv');
+    await copyFile('fireTest.csv', topicLimit ? 'fireReversed.csv' : 'fire.csv'); // We don't use the timestamps in 'test', so no need to actually reverse it.
   } else if ((fireScope !== 'reuse-previous') || !existsSync('fire.csv')) {
     await saveUrlToFile(
       fireScope !== 'world' ?
 	'https://firms.modaps.eosdis.nasa.gov/data/active_fire/noaa-21-viirs-c2/csv/J2_VIIRS_C2_USA_contiguous_and_Hawaii_24h.csv' :
 	'https://firms.modaps.eosdis.nasa.gov/data/active_fire/noaa-21-viirs-c2/csv/J2_VIIRS_C2_Global_24h.csv',
       'fire.csv');
-    //fixme execSync('tac fire.csv >fire.reversed', console.error); // If you don't have tac installed, you can do this in the shell: alias tac='tail -r'
+    if (topicLimit) {
+      execSync('tac fire.csv >fire.reversed', console.error); // If you don't have tac installed, you can do this in the shell: alias tac='tail -r'
+    }
   }
   // If we're limiting to the first n publications in a topic, we need to reverse the data so that we're using the LAST n,
   // to get the same effect as a rollover that keeps the last n.
