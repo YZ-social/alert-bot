@@ -18,17 +18,22 @@ const extendedStyles = radioStyles.concat(demoStyles);
 const extendedMap = {};
 extendedStyles.forEach(extended => extendedMap[canonicalTag(extended)] = extended);
 
+function splitSpace(arg) { // Handle space-delimited strings
+  return arg.flatMap((item) => String(item).split(' '));
+}
+
 // Command-line args. Here we use the yargs package to parse.
 const argv = yargs(hideBin(process.argv))
       .usage(`Publish CivilDefense.io alerts.`)
-
+      .env('ALERT')
       .option('tags', {
-	type: 'string', array: true,
+	type: 'string', array: true, coerce: splitSpace,
 	default: extendedStyles,
 	description: "Space-separated enumeration of canonical tags to publish (without emoji)."
       })
       .option('regions', {
-	type: 'array', string: true,
+	type: 'string', array: true, coerce: splitSpace,
+	default: process.env.REGIONS_ARRAY,
 	description: "Restrict publication to these hex-code regions. (Empty means no restriction.)"
       })
       .option('fireScope', {
@@ -79,7 +84,7 @@ const argv = yargs(hideBin(process.argv))
       })
       .option('bridgeUrl', {
 	type: 'string',
-	default: 'wss://bridge.axona.net',
+	default: process.env.BRIDGE_URL || 'wss://bridge.axona.net',
 	description: "Has anyone seen the bridge?"
       })
       .option('info', {
@@ -110,14 +115,14 @@ const argv = yargs(hideBin(process.argv))
 	description: "Number of seconds to wait after first publish to a topic before requesting its metrics. A value of 0 does not collect metrics at all. Forces a pauseAfterPublishS of at least this time."
       })
 
-      .option('throttleMS', {
+      .option('throttleMs', {
 	type: 'number',
-	default: 10,
+	default: 1,
 	description: "Number of milliseconds to pause between publish actions."
       })
       .option('subStaggerMs', {
 	type: 'number',
-	default: 10,
+	default: 1,
 	description: "Milliseconds to wait between each topic subscription. 0 (default) subscribes to all topics at once (a burst); a positive value spreads them out, closer to how real subscribers arrive and a fairer test of the system under load."
       })
       .option('disconnectAfterPublish', {
@@ -127,7 +132,7 @@ const argv = yargs(hideBin(process.argv))
       })
       .option('subTimeoutS', {
 	type: 'number',
-	default: 240,
+	default: 90,
 	description: "If not dryRun or zero, subscribe to each topic for up to this number of seconds, to confirm that everything published to the topic was received. There will then be a second set of subscriptions made that will run for up to twice this number of seconds."
       })
       .option('pauseBeforeDeleteS', {
@@ -158,7 +163,7 @@ const argv = yargs(hideBin(process.argv))
       .strict()
       .parse();
 
-let {info, verbose, logConnectivity, tags, pubHome, regions, bridgeUrl, kill, recordKill, throttleMS, subStaggerMs, subTimeoutS, pauseBeforeDeleteS, pauseBeforePublishS, pauseAfterPublishS, disconnectAfterPublish, lookupFailedTopics, metricsS, pauseBeforeRestartS, pauseBeforeSubscribeS, includeImages, agentHomes, topicLimit, publishLimit, fireScope, dryRun} = argv; // yargs puts values in argv.
+let {info, verbose, logConnectivity, tags, pubHome, regions, bridgeUrl, kill, recordKill, throttleMs, subStaggerMs, subTimeoutS, pauseBeforeDeleteS, pauseBeforePublishS, pauseAfterPublishS, disconnectAfterPublish, lookupFailedTopics, metricsS, pauseBeforeRestartS, pauseBeforeSubscribeS, includeImages, agentHomes, topicLimit, publishLimit, fireScope, dryRun} = argv; // yargs puts values in argv.
 pauseAfterPublishS = Math.max(pauseAfterPublishS, metricsS);
 let canonicalTags = tags.map(tag => canonicalTag(tag));
 if (fireScope === 'none') canonicalTags = canonicalTags.filter(tag => tag !== 'fire');
@@ -234,7 +239,7 @@ if (kill) { // Delete everything that had been recorded in killCache.txt in prev
 	for (const msgId of killTag) {
 	  tick();
 	  await networkNode.publish({eventName, region, owner, killTag:msgId, signWith});
-	  if (throttleMS) await P2PWebNetwork.delay(throttleMS);
+	  if (throttleMs) await P2PWebNetwork.delay(throttleMs);
 	}
       }
       totalKilled++;
@@ -279,7 +284,7 @@ async function publish({eventName, region, owner, source, ...options}) { // Publ
     if (data && (data.nPublished >= topicLimit)) {
       if (!data.notifiedOverLimit) {
 	data.notifiedOverLimit = true;
-	console.log('*** Over limit and skipping all further on topic', eventName);
+	log('*** Over limit and skipping all further on topic', eventName);
       }
       return null;
     }
@@ -288,13 +293,13 @@ async function publish({eventName, region, owner, source, ...options}) { // Publ
   const msgId = dryRun ? Date.now() : await networkNode.publish({eventName, region, owner, ...options, signWith});
   debug('publish', eventName, region, source, signWith.authorId, msgId);
   await record({eventName, region, owner, killTag:msgId, source});
-  if (throttleMS) await P2PWebNetwork.delay(throttleMS);
+  if (throttleMs) await P2PWebNetwork.delay(throttleMs);
   return msgId;
 }
 
 // Post to CivilDefense.io (local network or shared, depending on the externaBaseURL).
 let totalAlerts = 0, publishLimitCount = 0, notifiedPublishLimit = false;
-const publishInParallel = !throttleMS; //dht <= 0;
+const publishInParallel = !throttleMs; //dht <= 0;
 async function publishAlert({lat, lng, // location on the globe
 			     label = '',
 			     eventTime = ago(3), // Javscript timestamp
@@ -316,7 +321,7 @@ async function publishAlert({lat, lng, // location on the globe
   if (publishLimit) {
     publishLimitCount += nPubs;
     if (publishLimitCount > publishLimit) {
-      if (!notifiedPublishLimit) console.log('*** Over publish limit. Skipping remaining alerts.');
+      if (!notifiedPublishLimit) log('*** Over publish limit. Skipping remaining alerts.');
       notifiedPublishLimit = true;
       return;
     }
@@ -348,7 +353,7 @@ async function publishAlert({lat, lng, // location on the globe
 	if (msgIds) { // Falsy for DHT="0" tests.
 	  await record({eventName:name, region, owner, killTag:msgIds, source:replySource}, msgIds);
 	}
-	if (throttleMS) await P2PWebNetwork.delay(throttleMS);
+	if (throttleMs) await P2PWebNetwork.delay(throttleMs);
       }
     } else {
       eventTime += 60e3;
@@ -363,7 +368,7 @@ async function publishAlert({lat, lng, // location on the globe
   log(totalAlerts,  P2PWebNetwork.regionCode(lat, lng).toString(16), makeURL({alertIdentifier, lat, lng, tag: topicWithDefaultIcon}));
 }
 
-await pause`Waiting ${pauseBeforePublishS} seconds before publishing.`;
+await pause`Waiting ${pauseBeforePublishS} seconds before publishing, ${throttleMs} ms apart.`;
 blankLine();
 
 ////////////////////////////////////////////////////////////////////////////////////
@@ -429,14 +434,14 @@ if (canonicalTags.includes('fire')) {
       }
       const eventTime = (fireScope === 'test') ? Date.now() : new Date(`${acq_date}T${acq_time.slice(0, 2)}:${acq_time.slice(2)}Z`).getTime();
       if (eventTime < cutoff) {
-	console.log('skipping expired event', new Date(eventTime));
+	log('skipping expired event', new Date(eventTime));
 	skipped++;
 	continue;
       }
       await publishAlert({lat: latitude, lng: longitude, topicWithDefaultIcon: fire, source: 'firms', eventTime});
       counted++;
     }
-    console.log('skipped:', skipped, 'included:', counted);
+    log('expired:', skipped, 'included:', counted);
   }
 }
 
