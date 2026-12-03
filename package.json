@@ -8,9 +8,9 @@
 
     "comment": "BRIDGE_URL=wss://testnet.axona.net ANNOUNCE_NEW_ONLY=1 BEACON_CHUNK=1 REGION_ROLES=1",
     "localhost-stop-cd": "pkill axona; pkill yz.social.; true",
-    "localhost-wait-cd": "until pgrep yz.social.running; do sleep 1; done",
-    "localhost-hosts-us": "pushd `node pkgdir.js @yz-social/civildefense.io`; (npm start -- --bridgeUrl ${BRIDGE_URL:-ws://localhost:8080} --regions ${REGIONS_ARRAY:-80} &); popd; npm run localhost-wait-cd",
-    "localhost-bridge": "pushd `node pkgdir.js axona-bridge`; (BRIDGE_REGION_LABEL= BRIDGE_REGION=bridge npm start &); popd; sleep 3",
+    "localhost-wait-cd": "until pgrep yz.social-run; do sleep 1; done",
+    "localhost-hosts-us": "cd `node pkgdir.js @yz-social/civildefense.io`; (npm start -- --bridgeUrl ${BRIDGE_URL:-ws://localhost:8080} --regions ${REGIONS_ARRAY:-80} &); cd -; npm run localhost-wait-cd",
+    "localhost-bridge": "cd `node pkgdir.js axona-bridge`; (BRIDGE_REGION_LABEL= BRIDGE_REGION=bridge npm start &); cd -; sleep 3",
     "localhost-stop-bridge": "pkill node || true",
     "localhost-stop-all": "npm run localhost-stop-cd; sleep 1; npm run localhost-stop-bridge; rm -f killCache.txt",
     "localhost-bridge-hosts-us": "npm run localhost-bridge; sleep 2; npm run localhost-hosts-us",
