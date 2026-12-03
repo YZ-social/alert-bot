@@ -28,7 +28,7 @@ const argv = yargs(hideBin(process.argv))
       .env('ALERT')
       .option('tags', {
 	type: 'string', array: true, coerce: splitSpace,
-	default: extendedStyles,
+	default: extendedStyles.map(tag => canonicalTag(tag)),
 	description: "Space-separated enumeration of canonical tags to publish (without emoji)."
       })
       .option('regions', {
@@ -165,6 +165,7 @@ const argv = yargs(hideBin(process.argv))
 
 let {info, verbose, logConnectivity, tags, pubHome, regions, bridgeUrl, kill, recordKill, throttleMs, subStaggerMs, subTimeoutS, pauseBeforeDeleteS, pauseBeforePublishS, pauseAfterPublishS, disconnectAfterPublish, lookupFailedTopics, metricsS, pauseBeforeRestartS, pauseBeforeSubscribeS, includeImages, agentHomes, topicLimit, regionLimit, fireScope, dryRun} = argv; // yargs puts values in argv.
 pauseAfterPublishS = Math.max(pauseAfterPublishS, metricsS);
+
 let canonicalTags = tags.map(tag => canonicalTag(tag));
 if (fireScope === 'none') canonicalTags = canonicalTags.filter(tag => tag !== 'fire');
 else if (!canonicalTags.includes('fire')) canonicalTags.push('fire');
@@ -375,7 +376,6 @@ blankLine();
 ////////////////////////////////////////////////////////////////////////////////////
 // THE DATA
 
-console.log({tags, regions, fireScope});
 // Demo Data
 for (const {lat, lng, eventTime, tag, replies, source = 'alert-bot', label = ""} of demoData) {
   const region = P2PWebNetwork.regionCode(lat, lng).toString(16);

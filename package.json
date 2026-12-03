@@ -13,10 +13,11 @@
     "localhost-bridge": "pushd `node pkgdir.js axona-bridge`; (BRIDGE_REGION_LABEL= BRIDGE_REGION=bridge npm start &); popd; sleep 3",
     "localhost-stop-bridge": "pkill node || true",
     "localhost-stop-all": "npm run localhost-stop-cd; sleep 1; npm run localhost-stop-bridge; rm -f killCache.txt",
+    "localhost-bridge-hosts-us": "npm run localhost-bridge; sleep 2; npm run localhost-hosts-us",
 
     "localhost-check-us": "npm start -- --bridgeUrl ${BRIDGE_URL:-ws://localhost:8080} --throttleMs ${ALERT_THROTTLE_MS:-20} --pauseBeforeSubscribeS ${ALERT_PAUSE_BEFORE_SUBSCRIBE_S:-30} --pubHome ${ALERT_PUB_HOME:-00} --fireScope ${ALERT_FIRE_SCOPE:-test}",
-    "localhost-oneshot-us": "npm run localhost-bridge; sleep 12; npm run localhost-hosts-us; npm run localhost-check-us; npm run localhost-stop-all",
-    "localhost-twoshot-us": "npm run localhost-bridge; sleep 12; npm run localhost-hosts-us; npm run localhost-check-us && npm run localhost-check-us; npm run localhost-stop-all",
+    "localhost-oneshot-us": "npm run localhost-bridge-hosts-us; npm run localhost-check-us; npm run localhost-stop-all",
+    "localhost-twoshot-us": "npm run localhost-bridge-hosts-us; npm run localhost-check-us && npm run localhost-check-us; npm run localhost-stop-all",
 
     "dailyDemo": "DHT=0 npm start -- --throttleMs 75 --regions 4c 4d 52 53 54 80 86 87 88 89",
     "dailyFire": "DHT=0 npm start -- --throttleMs 75 --regions 4c 4d 52 53 54 80 86 87 88 89 --tags fire --fireScope us --kill false --recordKill false",
