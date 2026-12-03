@@ -6,15 +6,15 @@
     "start": "node ./index.js",
     "build": "node stationData.js",
 
-    "comment": "ALERT_THROTTLE_MS=20 ALERT_PAUSE_BEFORE_SUBSCRIBE_S=30 BRIDGE_URL=wss://testnet.axona.net ANNOUNCE_NEW_ONLY=1 BEACON_CHUNK=1 REGION_ROLES=1",
+    "comment": "BRIDGE_URL=wss://testnet.axona.net ANNOUNCE_NEW_ONLY=1 BEACON_CHUNK=1 REGION_ROLES=1",
     "localhost-stop-cd": "pkill axona; pkill yz.social.; true",
     "localhost-wait-cd": "until pgrep yz.social.running; do sleep 1; done",
     "localhost-hosts-us": "pushd `node pkgdir.js @yz-social/civildefense.io`; (npm start -- --bridgeUrl ${BRIDGE_URL:-ws://localhost:8080} --regions ${REGIONS_ARRAY:-80} &); popd; npm run localhost-wait-cd",
     "localhost-bridge": "pushd `node pkgdir.js axona-bridge`; (BRIDGE_REGION_LABEL= BRIDGE_REGION=bridge npm start &); popd; sleep 3",
-    "localhost-stop-bridge": "pkill -9 node || true",
-    "localhost-stop-all": "npm run localhost-stop-cd; npm run localhost-stop-bridge; rm -f killCache.txt",
+    "localhost-stop-bridge": "pkill node || true",
+    "localhost-stop-all": "npm run localhost-stop-cd; sleep 1; npm run localhost-stop-bridge; rm -f killCache.txt",
 
-    "localhost-check-us": "npm start -- --bridgeUrl ${BRIDGE_URL:-ws://localhost:8080} --throttleMs ${ALERT_THROTTLE_MS:-20} --pubHome ${ALERT_PUB_HOME:-00} --fireScope ${ALERT_FIRE_SCOPE:-test}",
+    "localhost-check-us": "npm start -- --bridgeUrl ${BRIDGE_URL:-ws://localhost:8080} --throttleMs ${ALERT_THROTTLE_MS:-20} --pauseBeforeSubscribeS ${ALERT_PAUSE_BEFORE_SUBSCRIBE_S:-30} --pubHome ${ALERT_PUB_HOME:-00} --fireScope ${ALERT_FIRE_SCOPE:-test}",
     "localhost-oneshot-us": "npm run localhost-bridge; sleep 12; npm run localhost-hosts-us; npm run localhost-check-us; npm run localhost-stop-all",
     "localhost-twoshot-us": "npm run localhost-bridge; sleep 12; npm run localhost-hosts-us; npm run localhost-check-us && npm run localhost-check-us; npm run localhost-stop-all",
 

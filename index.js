@@ -33,7 +33,7 @@ const argv = yargs(hideBin(process.argv))
       })
       .option('regions', {
 	type: 'string', array: true, coerce: splitSpace,
-	default: process.env.REGIONS_ARRAY,
+	default: process.env.REGIONS_ARRAY || ['80'],
 	description: "Restrict publication to these hex-code regions. (Empty means no restriction.)"
       })
       .option('fireScope', {
@@ -72,10 +72,10 @@ const argv = yargs(hideBin(process.argv))
 	default: 0,
 	description: "If non-zero, specifies the maximum number of publications that should be made to a topic, skipping the rest."
       })
-      .option('publishLimit', {
+      .option('regionLimit', {
 	type: 'number',
 	default: 0,
-	description: "If non-zero, specifies the total maximum number of publications that should be made among all topics, skipping the rest. Does not split topics nor count attachments."
+	description: "If non-zero, specifies the maximum number of publications that should be made among all topics per region, skipping the rest. Does not split topics nor count attachments."
       })
       .option('pubHome', {
 	type: 'string',
@@ -163,7 +163,7 @@ const argv = yargs(hideBin(process.argv))
       .strict()
       .parse();
 
-let {info, verbose, logConnectivity, tags, pubHome, regions, bridgeUrl, kill, recordKill, throttleMs, subStaggerMs, subTimeoutS, pauseBeforeDeleteS, pauseBeforePublishS, pauseAfterPublishS, disconnectAfterPublish, lookupFailedTopics, metricsS, pauseBeforeRestartS, pauseBeforeSubscribeS, includeImages, agentHomes, topicLimit, publishLimit, fireScope, dryRun} = argv; // yargs puts values in argv.
+let {info, verbose, logConnectivity, tags, pubHome, regions, bridgeUrl, kill, recordKill, throttleMs, subStaggerMs, subTimeoutS, pauseBeforeDeleteS, pauseBeforePublishS, pauseAfterPublishS, disconnectAfterPublish, lookupFailedTopics, metricsS, pauseBeforeRestartS, pauseBeforeSubscribeS, includeImages, agentHomes, topicLimit, regionLimit, fireScope, dryRun} = argv; // yargs puts values in argv.
 pauseAfterPublishS = Math.max(pauseAfterPublishS, metricsS);
 let canonicalTags = tags.map(tag => canonicalTag(tag));
 if (fireScope === 'none') canonicalTags = canonicalTags.filter(tag => tag !== 'fire');
@@ -298,7 +298,7 @@ async function publish({eventName, region, owner, source, ...options}) { // Publ
 }
 
 // Post to CivilDefense.io (local network or shared, depending on the externaBaseURL).
-let totalAlerts = 0, publishLimitCount = 0, notifiedPublishLimit = false;
+let totalAlerts = 0, regionLimitCounts = {}, notifiedPublishLimits = {};
 const publishInParallel = !throttleMs; //dht <= 0;
 async function publishAlert({lat, lng, // location on the globe
 			     label = '',
@@ -318,11 +318,12 @@ async function publishAlert({lat, lng, // location on the globe
   const cells = getContainingCells(lat, lng);
   const first = replies[0];
   const nPubs = cells.length + (first ? cells.length : 0) + Math.max(replies.length - 1, 0);
-  if (publishLimit) {
-    publishLimitCount += nPubs;
-    if (publishLimitCount > publishLimit) {
-      if (!notifiedPublishLimit) log('*** Over publish limit. Skipping remaining alerts.');
-      notifiedPublishLimit = true;
+  if (regionLimit) {
+    regionLimitCounts[region] ||= 0;
+    regionLimitCounts[region] += nPubs;
+    if (regionLimitCounts[region] > regionLimit) {
+      if (!notifiedPublishLimits[region]) log('*** Over region limit. Skipping remaining alerts in region', region.toString(16));
+      notifiedPublishLimits[region] = true;
       return;
     }
   }
@@ -374,6 +375,7 @@ blankLine();
 ////////////////////////////////////////////////////////////////////////////////////
 // THE DATA
 
+console.log({tags, regions, fireScope});
 // Demo Data
 for (const {lat, lng, eventTime, tag, replies, source = 'alert-bot', label = ""} of demoData) {
   const region = P2PWebNetwork.regionCode(lat, lng).toString(16);
