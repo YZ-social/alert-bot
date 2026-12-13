@@ -6,7 +6,6 @@
     "start": "node ./index.js",
     "build": "node stationData.js",
 
-    "comment": "BRIDGE_URL=wss://testnet.axona.net ANNOUNCE_NEW_ONLY=1 BEACON_CHUNK=1 REGION_ROLES=1",
     "localhost-stop-cd": "pkill axona; pkill yz.social.; true",
     "localhost-wait-cd": "until pgrep yz.social-run; do sleep 1; done",
     "localhost-hosts-us": "cd `node pkgdir.js @yz-social/civildefense.io`; (npm start -- --bridgeUrl ${BRIDGE_URL:-ws://localhost:8080} --regions ${REGIONS_ARRAY:-80} &); cd -; npm run localhost-wait-cd",
@@ -15,18 +14,24 @@
     "localhost-stop-all": "npm run localhost-stop-cd; sleep 1; npm run localhost-stop-bridge; rm -f killCache.txt",
     "localhost-bridge-hosts-us": "npm run localhost-bridge; sleep 2; npm run localhost-hosts-us",
 
-    "localhost-check-us": "npm start -- --bridgeUrl ${BRIDGE_URL:-ws://localhost:8080} --throttleMs ${ALERT_THROTTLE_MS:-20} --pauseBeforeSubscribeS ${ALERT_PAUSE_BEFORE_SUBSCRIBE_S:-30} --pubHome ${ALERT_PUB_HOME:-00} --fireScope ${ALERT_FIRE_SCOPE:-test}",
+    "localhost-check-us": "npm start -- --bridgeUrl ${BRIDGE_URL:-ws://localhost:8080} --pubHome ${ALERT_PUB_HOME:-00} --fireScope ${ALERT_FIRE_SCOPE:-test}",
     "localhost-oneshot-us": "npm run localhost-bridge-hosts-us; npm run localhost-check-us; npm run localhost-stop-all",
     "localhost-twoshot-us": "npm run localhost-bridge-hosts-us; npm run localhost-check-us && npm run localhost-check-us; npm run localhost-stop-all",
+
+    "test-each-region": "REGIONS_ARRAY=80 BRIDGE_DIRECTORY=off ANNOUNCE_NEW_ONLY=1 npm run localhost-twoshot-us && REGIONS_ARRAY=86 BRIDGE_DIRECTORY=off ANNOUNCE_NEW_ONLY=1 npm run localhost-twoshot-us && REGIONS_ARRAY=87 BRIDGE_DIRECTORY=off ANNOUNCE_NEW_ONLY=1 npm run localhost-twoshot-us && REGIONS_ARRAY=88 BRIDGE_DIRECTORY=off ANNOUNCE_NEW_ONLY=1 npm run localhost-twoshot-us && REGIONS_ARRAY=89 BRIDGE_DIRECTORY=off ANNOUNCE_NEW_ONLY=1 npm run localhost-twoshot-us",
+    "test-all-regions": "ALERT_THROTTLE_MS=50 REGIONS_ARRAY=80,86,87,88,89 BRIDGE_DIRECTORY=off ANNOUNCE_NEW_ONLY=1 npm run localhost-twoshot-us",
 
     "dailyDemo": "DHT=0 npm start -- --throttleMs 75 --regions 4c 4d 52 53 54 80 86 87 88 89",
     "dailyFire": "DHT=0 npm start -- --throttleMs 75 --regions 4c 4d 52 53 54 80 86 87 88 89 --tags fire --fireScope us --kill false --recordKill false",
     "daily": "(npm run dailyDemo && npm run dailyFire) >bot.log",
 
-    "kfleet": "npm run localhost-bridge; BRIDGE_URL=ws://localhost:8080 REGIONS_ARRAY='80 86 87 88 89' npm run localhost-hosts-us",
-    "kdailyDemo": "npm start -- --pubHome 00 --bridgeUrl ws://localhost:8080 --regions 80 86 87 88 89",
-    "kdailyFire": "npm start -- --pubHome 00 --bridgeUrl ws://localhost:8080 --regions 80 86 87 88 89 --tags fire --fireScope us --kill false --recordKill false",
+    "kfleet": "BRIDGE_DIRECTORY=off npm run localhost-bridge; BRIDGE_URL=wss://testnet.axona.net REGIONS_ARRAY='80 86 87 88 89' ANNOUNCE_NEW_ONLY=1 npm run localhost-hosts-us",
+    "kdailyDemo": "ALERT_THROTTLE_MS=50 ANNOUNCE_NEW_ONLY=1 npm start -- --pubHome 00 --bridgeUrl wss://testnet.axona.net --regions 80 86 87 88 89",
+    "kdailyFire": "ALERT_THROTTLE_MS=50 ANNOUNCE_NEW_ONLY=1 npm start -- --pubHome 00 --bridgeUrl wss://testnet.axona.net --regions 80 86 87 88 89 --tags fire --fireScope us --kill false --recordKill false",
     "kdaily": "npm run kdailyDemo && npm run kdailyFire",
+    "test-fleet": "npm run kfleet; npm run kdaily && npm run kdaily; npm run localhost-stop-all",
+
+    "acceptance": "npm run test-each-region && BRIDGE_URL=wss://testnet.axona.net npm run test-all-regions && npm run test-fleet",
 
     "localhost-wipe": "npm start -- --bridgeUrl ws://localhost:8080 --pubHome 47 --tags none",
     "localhost-hosts": "REGIONS=1 PER=9 PORTALS=$((REGIONS * PER)) SLEEP=$(((1 + PORTALS) * 3)); pushd `node pkgdir.js @yz-social/civildefense.io`; (npm start -- --bridgeUrl ws://localhost:8080 --regionsStart 80 --excludedRegions 81 84 --perRegionCount ${PER} --nPortals ${PORTALS} &); popd; sleep ${SLEEP}",
@@ -35,15 +40,15 @@
     "localhost-oneshot": "npm run localhost-start; npm run localhost-check && npm run localhost-stop-all",
     "localhost-twoshot": "npm run localhost-start; npm run localhost-check && npm run localhost-check && npm run localhost-stop-all",
 
-    "testnet-0x80": "pushd node_modules/@yz-social/civildefense.io; (LAT_LNG='37,-122' npm start -- --bridgeUrl ws://testnet.axona.net --nPortals 6 &); popd",
-    "mainnet-0x80": "pushd node_modules/@yz-social/civildefense.io; (LAT_LNG='37,-122' npm start -- --bridgeUrl ws://bridge.axona.net --nPortals 6 &); popd",
-    "testnet-check-80": "LAT_LNG='40,-75' npm start -- --bridgeUrl ws://testnet.axona.net --disconnectAfterPublish false --regions 80 --fireScope reuse-previous",
+    "testnet-0x80": "pushd node_modules/@yz-social/civildefense.io; (LAT_LNG='37,-122' npm start -- --bridgeUrl wss://testnet.axona.net --nPortals 6 &); popd",
+    "mainnet-0x80": "pushd node_modules/@yz-social/civildefense.io; (LAT_LNG='37,-122' npm start -- --bridgeUrl wss://bridge.axona.net --nPortals 6 &); popd",
+    "testnet-check-80": "LAT_LNG='40,-75' npm start -- --bridgeUrl wss://testnet.axona.net --disconnectAfterPublish false --regions 80 --fireScope reuse-previous",
     "basic-mainnet-check": "EVENT_VERSION=`date -Iseconds` LAT_LNG=\"40,-75\" npm start -- --bridgeUrl ws://bridge.axona.net --subStaggerMs 200 --disconnectAfterPublish false --pauseBeforeDeleteS 10 --pauseBeforePublishS 10 --pauseAfterPublishS 20 --includeImages false --tags floodTest fireTest iceTest",
-    "basic-testnet-check": "EVENT_VERSION=`date -Iseconds` LAT_LNG=\"40,-75\" npm start -- --bridgeUrl ws://testnet.axona.net --subStaggerMs 200 --disconnectAfterPublish false --pauseBeforeDeleteS 10 --pauseBeforePublishS 10 --pauseAfterPublishS 20 --includeImages false --tags floodTest fireTest iceTest",
-    "basic-testnet-diagnostics": "EVENT_VERSION=`date -Iseconds` LAT_LNG=\"40,-75\"  npm start -- --bridgeUrl ws://testnet.axona.net --subStaggerMs 200 --disconnectAfterPublish false --pauseBeforeDeleteS 10 --pauseBeforePublishS 10 --pauseAfterPublishS 20 --verbose --logConnectivity --lookupFailedTopics --metricsS 20 --includeImages false --tags floodTest fireTest iceTest",
+    "basic-testnet-check": "EVENT_VERSION=`date -Iseconds` LAT_LNG=\"40,-75\" npm start -- --bridgeUrl wss://testnet.axona.net --subStaggerMs 200 --disconnectAfterPublish false --pauseBeforeDeleteS 10 --pauseBeforePublishS 10 --pauseAfterPublishS 20 --includeImages false --tags floodTest fireTest iceTest",
+    "basic-testnet-diagnostics": "EVENT_VERSION=`date -Iseconds` LAT_LNG=\"40,-75\"  npm start -- --bridgeUrl wss://testnet.axona.net --subStaggerMs 200 --disconnectAfterPublish false --pauseBeforeDeleteS 10 --pauseBeforePublishS 10 --pauseAfterPublishS 20 --verbose --logConnectivity --lookupFailedTopics --metricsS 20 --includeImages false --tags floodTest fireTest iceTest",
     "basic-mainnet-diagnostics": "EVENT_VERSION=`date -Iseconds` LAT_LNG=\"40,-75\"  npm start -- --bridgeUrl ws://bridge.axona.net --subStaggerMs 200 --disconnectAfterPublish false --pauseBeforeDeleteS 10 --pauseBeforePublishS 10 --pauseAfterPublishS 20 --verbose --logConnectivity --lookupFailedTopics --metricsS 20 --includeImages false --tags floodTest fireTest iceTest",
-    "mainnet-wipe-last": "npm start -- --bridgeUrl ws://bridge.axona.net --tags none",
-    "testnet-wipe-last": "npm start -- --bridgeUrl ws://testnet.axona.net --tags none",
+    "mainnet-wipe-last": "npm start -- --bridgeUrl wss://bridge.axona.net --tags none",
+    "testnet-wipe-last": "npm start -- --bridgeUrl wss://testnet.axona.net --tags none",
     "stop": "pkill yz.social"
   },
   "exports": {

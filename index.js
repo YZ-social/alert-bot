@@ -18,8 +18,8 @@ const extendedStyles = radioStyles.concat(demoStyles);
 const extendedMap = {};
 extendedStyles.forEach(extended => extendedMap[canonicalTag(extended)] = extended);
 
-function splitSpace(arg) { // Handle space-delimited strings
-  return arg.flatMap((item) => String(item).split(' '));
+function splitSpace(arg) { // Handle space- or comma-delimited strings
+  return arg.flatMap((item) => String(item).split(/[\s,]/));
 }
 
 // Command-line args. Here we use the yargs package to parse.
@@ -552,9 +552,10 @@ if (!dryRun && subTimeoutS) {
   // pauseBeforeSubscribeS *= 2;
   await check('run2');
   blankLine();
-  let nPubFails = 0, nKillFails = 0, nDeviations = 0;
+  let nPubFails = 0, nKillFails = 0, nDeviations = 0, max = 0;
   for (const topicString in topics) {
     const {nPublished, run1, run2, metrics} = topics[topicString];
+    max = Math.max(max, nPublished);
     if (nPublished !== run1.nReceivedPub || nPublished !== run2.nReceivedPub) {
       nPubFails++;
       if (run1.nReceivedPub !== run2.nReceivedPub) nDeviations++;
@@ -568,6 +569,7 @@ if (!dryRun && subTimeoutS) {
   }
   blankLine();
   log(`There were ${nPubFails} pubs and ${nKillFails} kills with mismatched events (of which ${nDeviations} failures are different between run1 and run2), from the ${totalPublications} total publications (${totalAlerts} alerts in ${Object.keys(topics).length} topics), and ${totalKilled} previous kills.`);
+  log(`Busiest topic had ${max} publications.`);
   log(`${totalDuplicates ? 'DUPLICATES: ': ''}A total of ${totalDuplicates} redundant subscription callbacks were fired.`);
   if (nPubFails || nKillFails) process.exit(1);
 }
