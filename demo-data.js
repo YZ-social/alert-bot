@@ -1,6 +1,6 @@
-const observer = "👁️ observer DEMO";
-const community = "🩷 community DEMO";
-const utility = "🧰 utility DEMO";
+const observer = "👁️ observer-DEMO";
+const community = "🩷 community-DEMO";
+const utility = "🧰 utility-DEMO";
 export const fire = "🔥 fire"; // With emoji so that people who just add the topic "fire" have a nice icon on the map.
 const ice = "🧊 ice";
 const flood = "🌊 flood";
