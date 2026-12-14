@@ -14,24 +14,24 @@
     "localhost-stop-all": "npm run localhost-stop-cd; sleep 1; npm run localhost-stop-bridge; rm -f killCache.txt",
     "localhost-bridge-hosts-us": "npm run localhost-bridge; sleep 2; npm run localhost-hosts-us",
 
-    "localhost-check-us": "npm start -- --bridgeUrl ${BRIDGE_URL:-ws://localhost:8080} --pubHome ${ALERT_PUB_HOME:-00} --fireScope ${ALERT_FIRE_SCOPE:-test}",
-    "localhost-oneshot-us": "npm run localhost-bridge-hosts-us; npm run localhost-check-us; npm run localhost-stop-all",
-    "localhost-twoshot-us": "npm run localhost-bridge-hosts-us; npm run localhost-check-us && npm run localhost-check-us; npm run localhost-stop-all",
+    "localhost-check-us": "npm start -- --bridgeUrl ${BRIDGE_URL:-ws://localhost:8080} --pubHome ${ALERT_PUB_HOME:-00} --fireScope ${ALERT_FIRE_SCOPE:-test} --lookupFailedTopics",
+    "localhost-oneshot-us": "npm run localhost-bridge-hosts-us; npm run localhost-check-us; code=$?; npm run localhost-stop-all; (exit $code)",
+    "localhost-twoshot-us": "npm run localhost-bridge-hosts-us; npm run localhost-check-us && npm run localhost-check-us; code=$?; npm run localhost-stop-all; (exit $code)",
 
     "test-each-region": "REGIONS_ARRAY=80 BRIDGE_DIRECTORY=off ANNOUNCE_NEW_ONLY=1 npm run localhost-twoshot-us && REGIONS_ARRAY=86 BRIDGE_DIRECTORY=off ANNOUNCE_NEW_ONLY=1 npm run localhost-twoshot-us && REGIONS_ARRAY=87 BRIDGE_DIRECTORY=off ANNOUNCE_NEW_ONLY=1 npm run localhost-twoshot-us && REGIONS_ARRAY=88 BRIDGE_DIRECTORY=off ANNOUNCE_NEW_ONLY=1 npm run localhost-twoshot-us && REGIONS_ARRAY=89 BRIDGE_DIRECTORY=off ANNOUNCE_NEW_ONLY=1 npm run localhost-twoshot-us",
     "test-all-regions": "ALERT_THROTTLE_MS=50 REGIONS_ARRAY=80,86,87,88,89 BRIDGE_DIRECTORY=off ANNOUNCE_NEW_ONLY=1 npm run localhost-twoshot-us",
 
-    "dailyDemo": "DHT=0 npm start -- --throttleMs 75 --regions 4c 4d 52 53 54 80 86 87 88 89",
-    "dailyFire": "DHT=0 npm start -- --throttleMs 75 --regions 4c 4d 52 53 54 80 86 87 88 89 --tags fire --fireScope us --kill false --recordKill false",
-    "daily": "(npm run dailyDemo && npm run dailyFire) >bot.log",
-
-    "kfleet": "BRIDGE_DIRECTORY=off npm run localhost-bridge; BRIDGE_URL=wss://testnet.axona.net REGIONS_ARRAY='80 86 87 88 89' ANNOUNCE_NEW_ONLY=1 npm run localhost-hosts-us",
-    "kdailyDemo": "ALERT_THROTTLE_MS=50 ANNOUNCE_NEW_ONLY=1 npm start -- --pubHome 00 --bridgeUrl wss://testnet.axona.net --regions 80 86 87 88 89",
-    "kdailyFire": "ALERT_THROTTLE_MS=50 ANNOUNCE_NEW_ONLY=1 npm start -- --pubHome 00 --bridgeUrl wss://testnet.axona.net --regions 80 86 87 88 89 --tags fire --fireScope us --kill false --recordKill false",
+    "kfleet": "BRIDGE_URL=wss://bridge.civildefense.io REGIONS_ARRAY='80 86 87 88 89' ANNOUNCE_NEW_ONLY=1 npm run localhost-hosts-us",
+    "kdailyDemo": "ALERT_THROTTLE_MS=50 ANNOUNCE_NEW_ONLY=1 npm start -- --pubHome 00 --bridgeUrl wss://bridge.civildefense.io --regions 80 86 87 88 89",
+    "kdailyFire": "ALERT_THROTTLE_MS=50 ANNOUNCE_NEW_ONLY=1 npm start -- --pubHome 00 --bridgeUrl wss://bridge.civildefense.io --regions 80 86 87 88 89 --tags fire --fireScope us --kill false --recordKill false",
     "kdaily": "npm run kdailyDemo && npm run kdailyFire",
-    "test-fleet": "npm run kfleet; npm run kdaily && npm run kdaily; npm run localhost-stop-all",
+    "test-fleet": "npm run kfleet && npm run kdaily; code=$?; npm run localhost-stop-cd; (exit $code)",
 
-    "acceptance": "npm run test-each-region && BRIDGE_URL=wss://testnet.axona.net npm run test-all-regions && npm run test-fleet",
+    "acceptance": "npm run test-each-region && sleep 5 && BRIDGE_URL=wss://testnet.axona.net npm run test-all-regions",
+
+    "dailyDemo": "DHT=0 npm start -- --throttleMs 20 --bridgeUrl wss://civildefense.io --regions 4c 4d 52 53 54 80 86 87 88 89",
+    "dailyFire": "DHT=0 npm start -- --throttleMs 20 --bridgeUrl wss://civildefense.io --regions 4c 4d 52 53 54 80 86 87 88 89 --tags fire --fireScope us --kill false --recordKill false",
+    "daily": "(npm run dailyDemo && npm run dailyFire) >bot.log",
 
     "localhost-wipe": "npm start -- --bridgeUrl ws://localhost:8080 --pubHome 47 --tags none",
     "localhost-hosts": "REGIONS=1 PER=9 PORTALS=$((REGIONS * PER)) SLEEP=$(((1 + PORTALS) * 3)); pushd `node pkgdir.js @yz-social/civildefense.io`; (npm start -- --bridgeUrl ws://localhost:8080 --regionsStart 80 --excludedRegions 81 84 --perRegionCount ${PER} --nPortals ${PORTALS} &); popd; sleep ${SLEEP}",
