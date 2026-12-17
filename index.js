@@ -43,14 +43,14 @@ const argv = yargs(hideBin(process.argv))
 	description: "What map should be used for fire data. If not 'none', adds fire to tags."
       })
       .option('kill', {
-	type: 'boolean',
-	default: true,
-	description: "Before publishing, kill the alerts and replies that were published since the last kill, and clear the cache of identifying data in the file system."
+	type: 'string',
+	default: 'killCache.txt',
+	description: "If not empty, before publishing, kill the alerts and replies from the specified file that were published since the last kill, and clear the cache of identifying data in the file system."
       })
       .option('recordKill', {
-	type: 'boolean',
-	default: true,
-	description: "Record publications for killing next run."
+	type: 'string',
+	default: 'killCache.txt',
+	description: "If not empty, record publications in the specified file for killing next run."
       })
       .option('dryRun', {
 	type: 'boolean',
@@ -228,7 +228,7 @@ async function getUserIdentity(source, region) { // Promise the author identity 
 
 let totalKilled = 0;
 if (kill) { // Delete everything that had been recorded in killCache.txt in previous runs, and then delete the file.
-  const file = await open('killCache.txt').catch(error => (error.code !== 'ENOENT') && console.error(error));
+  const file = await open(kill).catch(error => (error.code !== 'ENOENT') && console.error(error));
   if (file) {
     await pause`Waiting ${pauseBeforeDeleteS} seconds before deleting previous run's publications.`;
     for await (const line of file.readLines()) {
@@ -245,14 +245,14 @@ if (kill) { // Delete everything that had been recorded in killCache.txt in prev
       }
       totalKilled++;
     }
-    if (!dryRun) rm('killCache.txt');
+    if (!dryRun) rm(kill);
     blankLine();
   }
 }
 
 function recordForKill({eventName, region, owner, killTag, source}) { // Asynchronously add to Record in killCache.txt.
   if (!recordKill) return;
-  return appendFile('killCache.txt', JSON.stringify({eventName, region, owner, killTag, source}) + EOL, 'utf8');
+  return appendFile(recordKill, JSON.stringify({eventName, region, owner, killTag, source}) + EOL, 'utf8');
 }
 let totalPublications = 0;
 let reportedSuccess = false;

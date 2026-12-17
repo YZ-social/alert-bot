@@ -22,15 +22,15 @@
     "test-all-regions": "ALERT_THROTTLE_MS=50 REGIONS_ARRAY=80,86,87,88,89 BRIDGE_DIRECTORY=off ANNOUNCE_NEW_ONLY=1 npm run localhost-twoshot-us",
 
     "kfleet": "BRIDGE_URL=wss://bridge.civildefense.io REGIONS_ARRAY='80 86 87 88 89' ANNOUNCE_NEW_ONLY=1 npm run localhost-hosts-us",
-    "kdailyDemo": "ALERT_THROTTLE_MS=50 ANNOUNCE_NEW_ONLY=1 npm start -- --pubHome 00 --bridgeUrl wss://bridge.civildefense.io --regions 80 86 87 88 89",
-    "kdailyFire": "ALERT_THROTTLE_MS=50 ANNOUNCE_NEW_ONLY=1 npm start -- --pubHome 00 --bridgeUrl wss://bridge.civildefense.io --regions 80 86 87 88 89 --tags fire --fireScope us --kill false --recordKill false",
+    "kdailyDemo": "ANNOUNCE_NEW_ONLY=1 npm start -- --pubHome 00 --bridgeUrl wss://bridge.civildefense.io --throttleMs ${ALERT_THROTTLE_MS:-75} --regions 80 86 87 88 89 --kill 'kkill.txt' --recordKill 'kkill.txt'",
+    "kdailyFire": "ANNOUNCE_NEW_ONLY=1 npm start -- --pubHome 00 --bridgeUrl wss://bridge.civildefense.io --throttleMs ${ALERT_THROTTLE_MS:-75} --regions 80 86 87 88 89 --kill '' --recordKill '' --tags fire --fireScope us",
     "kdaily": "npm run kdailyDemo && npm run kdailyFire",
-    "test-fleet": "npm run kfleet && npm run kdaily; code=$?; npm run localhost-stop-cd; (exit $code)",
+    "test-fleet": "npm run kfleet && npm run kdaily && npm run kdaily; code=$?; npm run localhost-stop-cd; (exit $code)",
 
-    "acceptance": "npm run test-each-region && sleep 5 && BRIDGE_URL=wss://testnet.axona.net npm run test-all-regions",
+    "acceptance": "npm run test-each-region && sleep 5 && BRIDGE_URL=wss://bridge.civildefense.io npm run test-all-regions && sleep 5 && npm run test-fleet",
 
     "dailyDemo": "DHT=0 npm start -- --throttleMs 20 --bridgeUrl wss://civildefense.io --regions 4c 4d 52 53 54 80 86 87 88 89",
-    "dailyFire": "DHT=0 npm start -- --throttleMs 20 --bridgeUrl wss://civildefense.io --regions 4c 4d 52 53 54 80 86 87 88 89 --tags fire --fireScope us --kill false --recordKill false",
+    "dailyFire": "DHT=0 npm start -- --throttleMs 20 --bridgeUrl wss://civildefense.io --regions 4c 4d 52 53 54 80 86 87 88 89 --kill '' --recordKill '' --tags fire --fireScope us",
     "daily": "(npm run dailyDemo && npm run dailyFire) >bot.log",
 
     "localhost-wipe": "npm start -- --bridgeUrl ws://localhost:8080 --pubHome 47 --tags none",
